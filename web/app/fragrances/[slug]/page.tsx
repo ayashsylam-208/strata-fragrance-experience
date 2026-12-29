@@ -26,12 +26,14 @@ async function selected({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const fragrance = await selected(props);
+  const url = `/fragrances/${fragrance.slug}`;
   const title = `${fragrance.name} · STRATA — MATTER`;
   const description = `${fragrance.tagline} A fictional ${fragrance.family.toLowerCase()} eau de parfum in the STRATA MATTER collection.`;
   return {
     title, description,
+    alternates: { canonical: url },
     openGraph: {
-      title, description, type: "website",
+      title, description, url, type: "website",
       images: [{ url: fragrance.png.url, width: fragrance.width, height: fragrance.height, alt: fragrance.name }],
     },
   };
