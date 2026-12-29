@@ -1,0 +1,131 @@
+{
+  "boundsConvention": "[left, top, right, bottom) in pixels, origin top left",
+  "editions": [
+    {
+      "id": "001",
+      "name": "Amber Veil",
+      "source": "assets/source/amber-veil/bottle-front.png",
+      "width": 1083,
+      "height": 1452,
+      "mode": "RGBA",
+      "alpha": {
+        "range": [
+          0,
+          255
+        ],
+        "transparentPixels": 745700,
+        "partialPixels": 826283,
+        "opaquePixels": 533,
+        "boundsNonzero": [
+          27,
+          7,
+          1069,
+          1428
+        ],
+        "boundsAtLeast128": [
+          129,
+          91,
+          935,
+          1331
+        ]
+      },
+      "png": {
+        "url": "/assets/amber-veil.png",
+        "bytes": 1520920,
+        "sha256": "25e57e66e98e3ee74cb1cfe2a369f6f39b4f62fd8321f45ce50cfc62184d96ed"
+      },
+      "webp": {
+        "url": "/assets/amber-veil.webp",
+        "bytes": 1018552,
+        "sha256": "7055745da521dbbf30af1913184fecc9e7d543a0957586f9605ab55af7e734ac",
+        "lossless": true,
+        "rgbaIdentical": true,
+        "savingsPercent": 33.03
+      }
+    },
+    {
+      "id": "002",
+      "name": "Mineral Mist",
+      "source": "assets/source/mineral-mist/bottle-front.png",
+      "width": 1086,
+      "height": 1448,
+      "mode": "RGBA",
+      "alpha": {
+        "range": [
+          0,
+          255
+        ],
+        "transparentPixels": 735670,
+        "partialPixels": 835532,
+        "opaquePixels": 1326,
+        "boundsNonzero": [
+          66,
+          91,
+          1039,
+          1440
+        ],
+        "boundsAtLeast128": [
+          108,
+          97,
+          938,
+          1366
+        ]
+      },
+      "png": {
+        "url": "/assets/mineral-mist.png",
+        "bytes": 1493322,
+        "sha256": "6174bed27669563cbf74690c559c053bd7ac8d75bbb4765b40e6a882b3576135"
+      },
+      "webp": {
+        "url": "/assets/mineral-mist.webp",
+        "bytes": 895206,
+        "sha256": "b90f50f7fd5231cd520c9ef2e5355393a017d0b1717efd3175a3461a7ee8e5ad",
+        "lossless": true,
+        "rgbaIdentical": true,
+        "savingsPercent": 40.05
+      }
+    },
+    {
+      "id": "003",
+      "name": "Obsidian Bloom",
+      "source": "assets/source/obsidian-bloom/bottle-front.png",
+      "width": 1086,
+      "height": 1448,
+      "mode": "RGBA",
+      "alpha": {
+        "range": [
+          0,
+          255
+        ],
+        "transparentPixels": 649384,
+        "partialPixels": 922388,
+        "opaquePixels": 756,
+        "boundsNonzero": [
+          0,
+          19,
+          1070,
+          1448
+        ],
+        "boundsAtLeast128": [
+          116,
+          63,
+          967,
+          1384
+        ]
+      },
+      "png": {
+        "url": "/assets/obsidian-bloom.png",
+        "bytes": 1816386,
+        "sha256": "99945eac5a03741b29b13ccf2c650b32bf12729445715e10bb3d0f62bbc03cc4"
+      },
+      "webp": {
+        "url": "/assets/obsidian-bloom.webp",
+        "bytes": 1068750,
+        "sha256": "85b96e21ae77917a7ec16abfc36a2dd9d24370a4194eb0979f8a867a2cf914fd",
+        "lossless": true,
+        "rgbaIdentical": true,
+        "savingsPercent": 41.16
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  devIndicators: false,
+  async headers() {
+    return [{
+      source: "/assets/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }],
+    }];
+  },
+};
+
+export default config;

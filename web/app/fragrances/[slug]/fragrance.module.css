@@ -1,0 +1,58 @@
+.page {
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5dvh 5vw;
+  gap: 3dvh;
+  color: #fff7e9;
+  text-align: center;
+  text-transform: uppercase;
+  font: 11px/1.3 Arial, sans-serif;
+  letter-spacing: .22em;
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(transparent 24%, #120d0b40 53%, #100c0cd9 100%);
+  pointer-events: none;
+}
+
+.page > :is(p, img, h1, a) {
+  z-index: 2;
+}
+
+.page img {
+  height: min(50dvh, 85vw);
+  width: auto;
+  filter: drop-shadow(0 1.6dvh 1.8dvh #190c093b);
+}
+
+.page h1 {
+  font: 400 min(12vw, 11dvh)/1 "Cormorant Garamond", serif;
+  letter-spacing: -.04em;
+  text-transform: none;
+}
+
+.page a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 1em;
+  border-bottom: 1px solid #fff7e98c;
+}
+
+.page a span {
+  font-size: 19px;
+}
+
+.page a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 6px;
+}
