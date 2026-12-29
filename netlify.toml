@@ -1,0 +1,7 @@
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = ".next"
+
+[context.production.environment]
+  SITE_URL = "https://strata-fragrance-experience.netlify.app"

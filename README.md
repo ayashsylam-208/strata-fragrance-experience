@@ -2,7 +2,7 @@
 
 An interactive fragrance portfolio by **Salam Alayash**. STRATA is a fictional brand. The fragrances, packaging and prices are concepts created for this independent project.
 
-**Live demo** · Coming soon
+**Live demo** · [Explore STRATA](https://strata-fragrance-experience.netlify.app/)
 
 [Explore the architecture](#architecture) · [Run locally](#run-locally) · [Read the development log](docs/learning-log.md)
 
