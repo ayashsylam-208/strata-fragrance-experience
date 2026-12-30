@@ -208,7 +208,7 @@ export default function Story({ fragrance, script, next }: StoryProps) {
         <AdaptiveScene><Stage frame={frame} fragrance={fragrance} movements={movements ?? []} /></AdaptiveScene>
         <div className={styles.shade} />
         <header className={styles.header}>
-          <Link href={fragrance.collectionHref} aria-label="Back to collection">
+          <Link prefetch={false} href={fragrance.collectionHref} aria-label="Back to collection">
             <svg width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" aria-hidden="true">
               <path d="M25 7H1m6-6L1 7l6 6" />
             </svg>

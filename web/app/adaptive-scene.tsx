@@ -2,13 +2,16 @@
 
 import { Component, createRef, type ReactNode } from "react";
 
-export function lightweight() {
+export function lightweight(collection = false) {
   const device = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean; effectiveType?: string };
   };
   const touch = matchMedia("(pointer: coarse)").matches;
-  return typeof WebGL2RenderingContext === "undefined" || device.connection?.saveData
+  // On phones the explorer uses depth layers rendered from the original studio.
+  // Detail pages retain the scroll-driven renderer on capable devices.
+  return (collection && matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 1024px)").matches)
+    || typeof WebGL2RenderingContext === "undefined" || device.connection?.saveData
     || /^(slow-)?2g$/.test(device.connection?.effectiveType ?? "")
     || (touch && ((device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 8) <= 2));
 }
@@ -29,7 +32,7 @@ export class AdaptiveScene extends Component<{ children: ReactNode }> {
       delete root.dataset.studio;
       this.setState({ failed: true });
     };
-    if (lightweight()) return fallback();
+    if (lightweight(root.hasAttribute("data-home"))) return fallback();
     const timer = window.setTimeout(() => {
       if (!root.dataset.ready) fallback();
     }, 6000);

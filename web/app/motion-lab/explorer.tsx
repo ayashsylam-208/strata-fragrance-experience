@@ -33,8 +33,9 @@ function Bottle({ edition, first }: { edition: Fragrance; first: boolean }) {
     transform: `translate(${-50 * (left + right) / edition.width}%, ${-100 * bottom / edition.height}%)`,
   };
   return (
-    <div className={styles.orbit} data-orbit>
+    <div className={styles.orbit} data-orbit data-palette={edition.palette} data-layer={first || undefined}>
       <div className={styles.bottle}>
+        <div className={styles.rear} aria-hidden="true" />
         <div className={styles.glass} style={placement}>
           {/* This exact DOM image is also the WebGL texture source. */}
           <picture>
@@ -45,6 +46,7 @@ function Bottle({ edition, first }: { edition: Fragrance; first: boolean }) {
           </picture>
           <div className={styles.glint} />
         </div>
+        <div className={styles.foreground} aria-hidden="true" />
       </div>
     </div>
   );
@@ -79,6 +81,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
   useLayoutEffect(() => {
     const scene = root.current!;
     const motion = motionRef.current;
+    const world = scene.querySelector<HTMLElement>("[data-world]")!;
     const camera = scene.querySelector<HTMLElement>("[data-camera]")!;
     const stone = scene.querySelector<HTMLElement>("[data-stone]")!;
     const light = scene.querySelector<HTMLElement>("[data-light]")!;
@@ -105,6 +108,8 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     const images = scene.querySelectorAll<HTMLImageElement>("[data-bottle]");
     function prepare(index: number) {
       const image = images[index];
+      orbits[index].toggleAttribute("data-layer", true);
+      surfaces[index].toggleAttribute("data-layer", true);
       if (!image.src) {
         const source = image.parentElement!.querySelector("source")!;
         source.srcset = source.dataset.candidates!;
@@ -112,8 +117,9 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       }
       motion.prepare?.(index);
     }
+    const layered = discovery && lightweight(true);
     images.forEach((image, i) => {
-      image.onload = () => {
+      if (!layered) image.onload = () => {
         const glint = image.parentElement!.nextElementSibling as HTMLElement;
         if (image.currentSrc) glint.style.maskImage = `url("${image.currentSrc}")`;
       };
@@ -125,6 +131,10 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       if (image.src && image.complete && !image.naturalWidth) image.dispatchEvent(new Event("error"));
     });
     images[initial].fetchPriority = "high";
+    if (initial !== 0) {
+      orbits[0].removeAttribute("data-layer");
+      surfaces[0].removeAttribute("data-layer");
+    }
     prepare(initial);
     const intent = { amount: 0 };
     const wheel = { position: initial, speed: 0, progress: 0 };
@@ -227,7 +237,8 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       const bottle = orbits[0].firstElementChild as HTMLElement;
       motion.aspect = width / height;
       motion.radius = radius / height;
-      motion.crown = parseFloat(getComputedStyle(scene).getPropertyValue("--crown")) / 100;
+      // Resolve min()/safe-area positioning through layout, including tablet rotation.
+      motion.crown = parseFloat(getComputedStyle(world).top) / height;
       motion.bottle = bottle.offsetHeight / height;
       motion.turn = turn * Math.PI / 180;
       // Frame both silhouettes at the midpoint, even on a narrow phone.
@@ -431,7 +442,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     let over = false;
     function acknowledge(event: Event) {
       if (!link) return;
-      if (!lightweight() && (event.type === "focus" || event.type === "pointerenter")) {
+      if (!layered && (event.type === "focus" || event.type === "pointerenter")) {
         // Fetch the detail renderer on intent without mounting a second canvas.
         void import("../fragrances/story/stage").catch(() => {});
       }
@@ -518,10 +529,10 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       </div>
       <AdaptiveScene><Studio motionRef={motionRef} /></AdaptiveScene>
       <div className={styles.camera} data-camera aria-hidden="true">
-        <div className={styles.world}>
+        <div className={styles.world} data-world>
           <div className={styles.sphere}>
-            {editions.map(edition => (
-              <div className={`${styles.surface} ${styles[edition.palette]}`} data-surface key={edition.id} />
+            {editions.map((edition, index) => (
+              <div data-layer={index === 0 || undefined} className={`${styles.surface} ${styles[edition.palette]}`} data-surface key={edition.id} />
             ))}
             <div className={styles.stone} data-stone />
           </div>
@@ -534,7 +545,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       </header>
       {discovery && (
         <div className={`${styles.discovery} ${styles[editions[active].palette]}`}>
-          <Link data-explore className={styles.discover} href={editions[active].href}
+          <Link data-explore prefetch={false} className={styles.discover} href={editions[active].href}
             aria-disabled={turning} tabIndex={turning ? -1 : 0}
             onClick={event => { if (turning || settled.current !== active) event.preventDefault(); }}
             aria-describedby="character">

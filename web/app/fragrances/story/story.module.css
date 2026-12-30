@@ -485,3 +485,38 @@
     mask-image: radial-gradient(ellipse 29% 28% at 50% 64%, black 68%, transparent);
   }
 }
+
+/* Reserve a footer lane above the hosting badge, including browser safe areas. */
+.footer { bottom: max(4.2%,calc(60px + env(safe-area-inset-bottom))); }
+@media (orientation: portrait) {
+  .screen { color-scheme: only light; }
+  .screen .offer { top: 65%; }
+}
+@media (orientation: portrait) and (max-height: 780px) {
+  .footer { bottom: max(6px,env(safe-area-inset-bottom)); right: auto; width: 43%; }
+  .footer .direction { justify-self: start; grid-column: 1; grid-row: 1; }
+  .footer > span { grid-column: 1; grid-row: 1; }
+  .footer .direction [data-scroll] { display: none; }
+  .screen[data-chapter="4"] .footer > span { display: none; }
+  .footer .direction a { max-width: min(43vw, calc(95vw - 192px)); }
+  .screen .offer { top: 64%; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .footer { bottom: 2%; right: calc(174px + env(safe-area-inset-right)); }
+  .track { width: 14vw; }
+}
+/* Retain the same photographed glass and studio contact in the DOM pass. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .story[data-edition="amber"] { --contact-map: url("/assets/amber-veil-stone.webp"); }
+  .story[data-edition="mist"] { --contact-map: url("/assets/mineral-mist-stone.webp"); }
+  .story[data-edition="obsidian"] { --contact-map: url("/assets/obsidian-bloom-stone.webp"); }
+  .screen:not([data-ready],[data-inspect]):is([data-chapter="0"],[data-chapter="4"]) .sky::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--base) - var(--size) * .042);
+    bottom: 0;
+    width: 100%;
+    background: var(--contact-map) center top / cover no-repeat;
+    opacity: var(--print);
+  }
+}
