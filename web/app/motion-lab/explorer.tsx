@@ -3,6 +3,7 @@
 import "@fontsource/cormorant-garamond/latin-400.css";
 import "@fontsource/cormorant-garamond/latin-400-italic.css";
 import { gsap } from "gsap";
+import { AdaptiveScene, lightweight } from "../adaptive-scene";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -33,10 +34,12 @@ function Bottle({ edition, first }: { edition: Fragrance; first: boolean }) {
       <div className={styles.bottle}>
         <div className={styles.glass} style={placement}>
           {/* This exact DOM image is also the WebGL texture source. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img data-bottle={edition.webp.url} src={first ? edition.webp.url : undefined}
-            fetchPriority={first ? "high" : "auto"} decoding="async"
-            width={edition.width} height={edition.height} alt="" draggable={false} />
+          <picture>
+            {first && <source media="(max-width: 760px)" srcSet={edition.mobile} />}
+            <img data-bottle={edition.webp.url} src={first ? edition.webp.url : undefined}
+              fetchPriority={first ? "high" : "auto"} decoding="async"
+              width={edition.width} height={edition.height} alt="" draggable={false} />
+          </picture>
           <div className={styles.glint} />
         </div>
       </div>
@@ -97,24 +100,28 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     // One continuous angle drives both direct manipulation and GSAP settling.
     const initial = discovery ? selectedFromHash() : 0;
     const images = scene.querySelectorAll<HTMLImageElement>("[data-bottle]");
+    const compact = matchMedia("(max-width: 760px)");
     function prepare(index: number) {
       const image = images[index];
-      if (!image.src) image.src = image.dataset.bottle!;
+      const source = compact.matches ? editions[index].mobile : image.dataset.bottle!;
+      if (!image.src) image.src = source;
       if (scene.hasAttribute("data-fallback")) {
-        (image.nextElementSibling as HTMLElement).style.maskImage = `url(${image.src})`;
+        // img.src is the desktop fallback even when <picture> selected the smaller WebP.
+        const glint = image.parentElement!.nextElementSibling as HTMLElement;
+        glint.style.maskImage = `url("${image.currentSrc || source}")`;
       }
-      return motion.prepare?.(index);
+      motion.prepare?.(index);
     }
     images.forEach((image, i) => {
       image.onerror = () => {
         image.onerror = null;
+        image.parentElement?.querySelector("source")?.removeAttribute("srcset");
         image.src = editions[i].png.url;
       };
       if (image.src && image.complete && !image.naturalWidth) image.src = editions[i].png.url;
     });
     images[initial].fetchPriority = "high";
     prepare(initial);
-    let request = 0;
     const intent = { amount: 0 };
     const wheel = { position: initial, speed: 0, progress: 0 };
     let destination = initial;
@@ -254,21 +261,14 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
 
     function settle(target: number, released = false, releaseSpeed = 0) {
       gsap.killTweensOf(wheel);
-      const id = ++request;
       const start = wheel.position;
       if (released || Math.abs(start - destination) < .5) departure = Math.round(start);
       destination = target;
-      const pending = [];
+      // Texture preparation never owns the interaction lock.
       for (let i = Math.floor(Math.min(start, target)); i <= Math.ceil(Math.max(start, target)); i++) {
-        const task = prepare(wrap(i));
-        if (task) pending.push(task);
+        prepare(wrap(i));
       }
-      if (pending.length) {
-        beginTurn();
-        void Promise.all(pending).then(() => {
-          if (id === request) animateTurn(target, released, releaseSpeed);
-        });
-      } else animateTurn(target, released, releaseSpeed);
+      animateTurn(target, released, releaseSpeed);
     }
 
     function animateTurn(target: number, released: boolean, releaseSpeed: number) {
@@ -312,16 +312,32 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       if (event.key === "ArrowRight") step.current(1);
       if (event.key === "ArrowLeft") step.current(-1);
     }
+    // After a fling some browsers consume the first compatibility click.
+    // Give native activation priority and recover only an unmoved, short tap.
+    let tap: { control: HTMLElement; id: number; x: number; y: number; time: number } | null = null;
+    let recovery: number | undefined;
+    function cancelTap() {
+      tap = null;
+      clearTimeout(recovery);
+    }
     function down(event: PointerEvent) {
-      if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest("button, a")) return;
+      cancelTap();
+      if (!event.isPrimary || event.button !== 0) return;
+      const control = (event.target as Element).closest<HTMLElement>("button, a");
+      if (control) {
+        if (event.pointerType === "touch") {
+          tap = { control, id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+        }
+        return;
+      }
       gsap.killTweensOf(wheel);
-      request++;
       wheel.speed = 0;
       scene.setPointerCapture(event.pointerId);
       drag = { id: event.pointerId, x: event.clientX, start: wheel.position,
         last: event.clientX, time: event.timeStamp, velocity: 0 };
     }
     function move(event: PointerEvent) {
+      if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) cancelTap();
       if (event.pointerType === "mouse" && !reduced.matches) {
         pointer.x = 2 * event.clientX / scene.clientWidth - 1;
         pointer.y = 1 - 2 * event.clientY / scene.clientHeight;
@@ -334,17 +350,24 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       if (reduced.matches) return;
       const origin = Math.round(drag.start);
       const next = gsap.utils.clamp(origin - 1, origin + 1, drag.start + (drag.x - event.clientX) / stride);
-      const pending = prepare(wrap(next < origin ? Math.floor(next) : Math.ceil(next)));
-      const id = ++request;
-      const follow = () => {
-        if (request !== id || !drag) return;
-        wheel.position = next;
-        render();
-      };
-      if (pending) void pending.then(follow);
-      else follow();
+      prepare(wrap(next < origin ? Math.floor(next) : Math.ceil(next)));
+      wheel.position = next;
+      render();
     }
     function release(event: PointerEvent) {
+      if (tap && event.pointerId === tap.id) {
+        const { control, time, x, y } = tap;
+        tap = null;
+        if (event.type === "pointerup" && event.timeStamp - time < 500 &&
+          Math.hypot(event.clientX - x, event.clientY - y) <= 10 &&
+          control.contains(document.elementFromPoint(event.clientX, event.clientY))) {
+          recovery = window.setTimeout(() => {
+            if (!document.hidden && control.isConnected && control.getAttribute("aria-disabled") !== "true") {
+              control.click();
+            }
+          }, 350);
+        }
+      }
       if (!drag || drag.id !== event.pointerId) return;
       const delta = drag.x - event.clientX;
       const flick = event.timeStamp - drag.time < 100 ? drag.velocity : 0;
@@ -403,7 +426,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     let over = false;
     function acknowledge(event: Event) {
       if (!link) return;
-      if (event.type === "focus" || event.type === "pointerenter") {
+      if (!lightweight() && (event.type === "focus" || event.type === "pointerenter")) {
         // Fetch the detail renderer on intent without mounting a second canvas.
         void import("../fragrances/story/stage").catch(() => {});
       }
@@ -438,6 +461,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     const observer = new ResizeObserver(measure);
     observer.observe(scene);
     window.addEventListener("keydown", keydown);
+    scene.addEventListener("click", cancelTap, true);
     scene.addEventListener("pointerdown", down);
     scene.addEventListener("pointermove", move);
     scene.addEventListener("pointerleave", leave);
@@ -446,7 +470,6 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     scene.addEventListener("lostpointercapture", release);
     return () => {
       observer.disconnect();
-      request++;
       images.forEach(image => { image.onerror = null; });
       arrows.forEach(button => {
         button.removeEventListener("pointerenter", anticipate);
@@ -461,6 +484,8 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
       reduced.removeEventListener("change", preferences);
       gsap.killTweensOf(wheel);
       window.removeEventListener("keydown", keydown);
+      cancelTap();
+      scene.removeEventListener("click", cancelTap, true);
       scene.removeEventListener("pointerdown", down);
       scene.removeEventListener("pointermove", move);
       scene.removeEventListener("pointerleave", leave);
@@ -486,7 +511,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
           );
         })}
       </div>
-      <Studio motionRef={motionRef} />
+      <AdaptiveScene><Studio motionRef={motionRef} /></AdaptiveScene>
       <div className={styles.camera} data-camera aria-hidden="true">
         <div className={styles.world}>
           <div className={styles.sphere}>

@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useState, type RefObject } from "react";
-import { colorTexture, Fallback, preferStaticScene, SceneBoundary, upload, useSceneReady, type View } from "../scene-ready";
+import { checkCanvas, colorTexture, upload, useSceneReady, type View } from "../scene-ready";
 import * as THREE from "three";
 import { fragrances } from "../fragrances/collection";
 import { makeAmber } from "./amber";
@@ -17,7 +17,7 @@ import styles from "./worlds.module.css";
 
 function createScene(mobile: boolean) {
   const bottles = fragrances.map(colorTexture);
-  const field = makeField();
+  const field = makeField(mobile);
   let cracks: THREE.Texture | undefined;
   const products = bottles.map(bottlePlane);
   const contact = new THREE.Vector3();
@@ -43,7 +43,7 @@ function createScene(mobile: boolean) {
     }
     return world.group;
   }
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, mobile ? 96 : 160, 96), pedestal.material);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, mobile ? 72 : 160, mobile ? 56 : 96), pedestal.material);
   const group = new THREE.Group();
   const key = new THREE.DirectionalLight("#ffe7be", 2);
   const fill = new THREE.HemisphereLight("#fffaf6", "#29182a", .47);
@@ -116,14 +116,19 @@ function Stage({ motionRef, mobile }: { motionRef: RefObject<Motion>; mobile: bo
   const setup = useCallback(({ root, gl, scene, camera, signal, invalidate }: View) => {
     const motion = motionRef.current;
     const images = root.querySelectorAll<HTMLImageElement>("[data-bottle]");
-    const pending = new Map<number, Promise<void>>();
+    const pending = new Set<number>();
     const { loaded } = studio;
     function prepare(index: number) {
       if (loaded.has(index)) return;
       if (!pending.has(index)) {
         const image = images[index];
         if (!image.src) image.src = image.dataset.bottle!;
-        const task = upload(studio.bottles[index], image, gl, signal).then(async () => {
+        pending.add(index);
+        const timer = window.setTimeout(() => {
+          if (!signal.aborted) root.dispatchEvent(new Event("scene-failed"));
+        }, 4000);
+        signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+        void upload(studio.bottles[index], image, gl, signal).then(async () => {
           if (signal.aborted) return;
           const group = studio.attach(index);
           // Compile just the incoming environment with the real studio lights.
@@ -133,15 +138,9 @@ function Stage({ motionRef, mobile }: { motionRef: RefObject<Motion>; mobile: bo
           invalidate();
         }).catch(() => {
           if (signal.aborted) return;
-          root.dataset.fallback = "";
-          delete root.dataset.studio;
-          delete root.dataset.ready;
-          motion.draw = null;
-          motion.prepare = null;
-        });
-        pending.set(index, task);
+          root.dispatchEvent(new Event("scene-failed"));
+        }).finally(() => clearTimeout(timer));
       }
-      return pending.get(index);
     }
     motion.prepare = prepare;
     motion.draw = invalidate;
@@ -174,15 +173,12 @@ const camera = { fov: THREE.MathUtils.radToDeg(2 * Math.atan(.5 / focal)), near:
 
 export default function Studio({ motionRef }: { motionRef: RefObject<Motion> }) {
   const [mobile] = useState(() => matchMedia("(max-width: 760px), (pointer: coarse)").matches);
-  if (preferStaticScene()) return <Fallback />;
   return (
     <div className={styles.studio} aria-hidden="true">
-      <SceneBoundary>
-        <Canvas camera={camera} frameloop="demand" dpr={[1, mobile ? 1.2 : 1.5]}
-          gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
-          <Stage motionRef={motionRef} mobile={mobile} />
-        </Canvas>
-      </SceneBoundary>
+      <Canvas ref={checkCanvas} camera={camera} frameloop="demand" dpr={[.75, mobile ? 1 : 1.5]}
+        gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
+        <Stage motionRef={motionRef} mobile={mobile} />
+      </Canvas>
     </div>
   );
 }

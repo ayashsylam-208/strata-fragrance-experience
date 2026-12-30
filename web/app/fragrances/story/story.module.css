@@ -55,16 +55,13 @@
   opacity: .09;
 }
 
+.canvas * { pointer-events: none !important; }
 .canvas { opacity: 0; }
 .screen[data-ready] .canvas { opacity: 1; }
 .screen[data-ready] .fallback { visibility: hidden; }
-@media (scripting: enabled) {
-  .screen:not([data-ready]):not([data-fallback]):not([data-inspect]) :is(.fallback,.package,.still) {
-    opacity: 0 !important;
-  }
-}
+.fallback picture { display: contents; }
 @media (prefers-reduced-motion: no-preference) {
-  .screen:not([data-ready]):not([data-fallback]):not([data-inspect]) .copy { opacity: .82; }
+
   .screen[data-ready] .canvas, .screen[data-ready]:not([data-inspect]) .copy { transition: opacity .42s ease-out; }
 }
 

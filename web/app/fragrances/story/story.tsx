@@ -1,5 +1,6 @@
 "use client";
 
+import { AdaptiveScene } from "../../adaptive-scene";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -177,21 +178,25 @@ export default function Story({ fragrance, script, next }: StoryProps) {
           </div>
         )}
         <div className={styles.fallback} aria-hidden="true">
-          <Image unoptimized loading="eager" fetchPriority="high" data-bottle="" src={fragrance.webp.url}
-            onError={event => {
-              const image = event.currentTarget;
-              if (image.src.endsWith(".webp")) image.src = fragrance.png.url;
-            }}
-            alt="" width={fragrance.width} height={fragrance.height}
-            style={{ height: fragrance.height / (bottom - top) * 100 + "%",
-              transform: `translate(${-50 * (left + right) / fragrance.width}%, ${-100 * bottom / fragrance.height}%)` }} />
+          <picture>
+            <source media="(max-width: 760px)" srcSet={fragrance.mobile} />
+            <Image unoptimized loading="eager" fetchPriority="high" data-bottle="" src={fragrance.webp.url}
+              onError={event => {
+                const image = event.currentTarget;
+                image.parentElement?.querySelector("source")?.removeAttribute("srcset");
+                if (image.src.endsWith(".webp")) image.src = fragrance.png.url;
+              }}
+              alt="" width={fragrance.width} height={fragrance.height}
+              style={{ height: fragrance.height / (bottom - top) * 100 + "%",
+                transform: `translate(${-50 * (left + right) / fragrance.width}%, ${-100 * bottom / fragrance.height}%)` }} />
+          </picture>
         </div>
         {movements?.map(m => (
           <div key={m.notes} className={styles.still} data-single={m.atmosphericFinish} aria-hidden="true" style={{
             backgroundImage: `url("${m.plate}-960.webp")`, opacity: `var(--note-${m.notes},0)`,
           }} />
         ))}
-        <Stage frame={frame} fragrance={fragrance} movements={movements ?? []} />
+        <AdaptiveScene><Stage frame={frame} fragrance={fragrance} movements={movements ?? []} /></AdaptiveScene>
         <div className={styles.shade} />
         <header className={styles.header}>
           <Link href={fragrance.collectionHref} aria-label="Back to collection">

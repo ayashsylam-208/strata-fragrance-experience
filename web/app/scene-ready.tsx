@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -16,7 +16,7 @@ export async function upload(texture: THREE.Texture, image: HTMLImageElement, gl
     if (image.src === source) throw error;
     await image.decode();
   }
-  signal.throwIfAborted();
+  if (signal.aborted) return;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.image = image;
   texture.needsUpdate = true;
@@ -46,6 +46,8 @@ export function useSceneReady(setup: (view: View) => () => void,
   const scene = useThree(state => state.scene);
   const camera = useThree(state => state.camera);
   const invalidate = useThree(state => state.invalidate);
+  const setDpr = useThree(state => state.setDpr);
+  const pacing = useRef({ last: 0, slow: 0, reduced: false });
   const host = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const canvas = gl.domElement;
@@ -53,16 +55,9 @@ export function useSceneReady(setup: (view: View) => () => void,
     const controller = new AbortController();
     const lost = () => {
       host.current = null;
-      delete root.dataset.ready;
-      delete root.dataset.studio;
-      root.dataset.fallback = "";
-    };
-    const restore = () => {
-      host.current = root;
-      invalidate();
+      root.dispatchEvent(new Event("scene-failed"));
     };
     canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", restore);
     host.current = root;
     const release = setup({ gl, scene, camera, root, invalidate, signal: controller.signal });
     return () => {
@@ -71,45 +66,60 @@ export function useSceneReady(setup: (view: View) => () => void,
       delete root.dataset.ready;
       delete root.dataset.studio;
       canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", restore);
       release();
     };
   }, [camera, gl, invalidate, scene, setup]);
 
-  useFrame(({ size }) => {
+  useFrame(({ size, viewport }) => {
     const root = host.current;
-    if (!root || !size.height || !draw(camera as THREE.PerspectiveCamera, size.width / size.height)) return;
-    gl.render(scene, camera);
-    if (!root.dataset.ready && !gl.getContext().isContextLost()) {
-      root.dataset.ready = "true";
-      if (!root.hasAttribute("data-screen")) root.dataset.studio = "ready";
-      delete root.dataset.fallback;
-      entered?.();
+    if (!root || !size.height || document.hidden) return;
+    try {
+      if (!draw(camera as THREE.PerspectiveCamera, size.width / size.height)) {
+        // A previous WebGL frame must never cover an incoming DOM bottle.
+        delete root.dataset.studio;
+        return;
+      }
+      gl.render(scene, camera);
+      if (gl.getContext().isContextLost()) return;
+      if (!root.dataset.ready) {
+        root.dataset.ready = "true";
+        delete root.dataset.fallback;
+        entered?.();
+      }
+      if (!root.hasAttribute("data-screen") && !root.dataset.studio) root.dataset.studio = "ready";
+
+      // Ignore idle gaps in demand mode. Step down once before releasing a
+      // renderer that still cannot sustain interactive frames.
+      const sample = pacing.current;
+      const now = performance.now();
+      const gap = now - sample.last;
+      sample.last = now;
+      if (gap > 1000) sample.slow = 0;
+      else sample.slow = Math.max(0, sample.slow + (gap > 95 ? 1 : -1));
+      if (sample.slow >= 10) {
+        sample.slow = 0;
+        if (sample.reduced) {
+          host.current = null;
+          root.dispatchEvent(new Event("scene-failed"));
+        } else {
+          sample.reduced = true;
+          setDpr(Math.max(.65, viewport.dpr * .7));
+        }
+      }
+    } catch {
+      host.current = null;
+      root.dispatchEvent(new Event("scene-failed"));
     }
   }, 1);
 }
 
-function Fallback() {
-  const marker = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const root = marker.current!.closest<HTMLElement>("[data-stage]")!;
-    root.dataset.fallback = "";
-    delete root.dataset.ready;
-    delete root.dataset.studio;
-  }, []);
-  return <span hidden ref={marker} />;
+// Probe the actual canvas before R3F configures its asynchronous renderer.
+// Calling getContext again with the same type reuses this context.
+export function checkCanvas(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return;
+  const mobile = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+  const gl = canvas.getContext("webgl2", {
+    alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance",
+  });
+  if (!gl) canvas.closest("[data-stage]")?.dispatchEvent(new Event("scene-failed"));
 }
-
-export class SceneBoundary extends Component<{ children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <Fallback /> : this.props.children; }
-}
-
-export function preferStaticScene() {
-  const network = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return network?.saveData || network?.effectiveType === "slow-2g" || network?.effectiveType === "2g"
-    || typeof WebGL2RenderingContext === "undefined";
-}
-
-export { Fallback };

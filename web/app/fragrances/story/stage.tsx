@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useRef, useState } from "react";
 import * as THREE from "three";
-import { colorTexture, Fallback, preferStaticScene, SceneBoundary, upload, useSceneReady, type View } from "../../scene-ready";
+import { checkCanvas, colorTexture, upload, useSceneReady, type View } from "../../scene-ready";
 import { focal } from "../../motion-lab/motion";
 import type { Fragrance } from "../collection";
 import { createStoryStage } from "./story-stage";
@@ -40,11 +40,12 @@ function Scene({ frame, fragrance, mobile, movements }: Props & { mobile: boolea
           image.src = `${stage.sources[i]}-${width}.webp`;
           try {
             await upload(stage.plates[i], image, gl, signal);
-            break;
+            return;
           } catch {
             if (signal.aborted) return;
           }
         }
+        if (!signal.aborted) root.dispatchEvent(new Event("scene-failed"));
       } finally {
         if (!signal.aborted) {
           pending.delete(i);
@@ -75,7 +76,7 @@ function Scene({ frame, fragrance, mobile, movements }: Props & { mobile: boolea
       };
       frame.setDraw(invalidate);
       invalidate();
-    }).catch(() => { if (!signal.aborted) root.dataset.fallback = ""; });
+    }).catch(() => { if (!signal.aborted) root.dispatchEvent(new Event("scene-failed")); });
     return () => {
       frame.setDraw(null);
       canDraw.current = () => false;
@@ -95,15 +96,12 @@ function Scene({ frame, fragrance, mobile, movements }: Props & { mobile: boolea
 
 export default function Stage(props: Props) {
   const [mobile] = useState(() => matchMedia("(max-width: 760px), (pointer: coarse)").matches);
-  if (preferStaticScene()) return <Fallback />;
   return (
     <div className={styles.canvas} aria-hidden="true">
-      <SceneBoundary>
-        <Canvas frameloop="demand" camera={camera} dpr={[1, mobile ? 1.25 : 1.6]}
-          gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
-          <Scene {...props} mobile={mobile} />
-        </Canvas>
-      </SceneBoundary>
+      <Canvas ref={checkCanvas} frameloop="demand" camera={camera} dpr={[.75, mobile ? 1 : 1.6]}
+        gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
+        <Scene {...props} mobile={mobile} />
+      </Canvas>
     </div>
   );
 }

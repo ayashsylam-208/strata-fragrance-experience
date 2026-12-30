@@ -18,7 +18,7 @@ const obsidian = {
 const surfaces = [resin, mineral, obsidian];
 
 // Share the deterministic CPU data across visits, not the disposable GPU texture.
-let fieldData: Uint8Array<ArrayBuffer> | undefined;
+const fields = new Map<number, Uint8Array<ArrayBuffer>>();
 function generateField(size: number) {
   const bytes = new Uint8Array(size * size * 4);
   let seed = 41;
@@ -47,9 +47,10 @@ function generateField(size: number) {
   return bytes;
 }
 
-export function makeField() {
-  const size = 512;
-  fieldData ??= generateField(size);
+export function makeField(mobile: boolean) {
+  const size = mobile ? 256 : 512;
+  const fieldData = fields.get(size) ?? generateField(size);
+  fields.set(size, fieldData);
   const texture = new THREE.DataTexture(fieldData, size, size);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.generateMipmaps = true;

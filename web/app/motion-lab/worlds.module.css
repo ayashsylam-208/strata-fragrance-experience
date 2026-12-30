@@ -28,6 +28,7 @@
   pointer-events: none;
 }
 
+.studio * { pointer-events: none !important; }
 .studio {
   position: absolute;
   inset: 0;
@@ -40,16 +41,16 @@
 }
 
 .scene[data-studio] .camera { opacity: 0; }
-@media (scripting: enabled) {
-  .scene:not([data-fallback]) .camera { opacity: 0; }
-}
+.glass picture { display: contents; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .scene:not([data-ready]):not([data-fallback]) .titles { opacity: .74; }
+  .scene[data-fallback] .light { animation: drift 9s ease-in-out infinite alternate; }
   .scene[data-ready] :is(.studio, .titles) {
     transition: opacity .46s ease-out;
   }
 }
+
+@keyframes drift { from { opacity: .68; } to { opacity: 1; } }
 
 .amber {
   --shade: #180e08;

@@ -26,7 +26,7 @@ export function createStoryStage(fragrance: Fragrance, image: THREE.Texture, mob
   motion.mineral = mist ? 0 : amber ? 1 : -1;
   motion.obsidian = amber ? -1 : mist ? 1 : 0;
   motion.turn = Math.PI / 2;
-  const field = makeField();
+  const field = makeField(mobile);
   const bottle = bottlePlane(image, index);
   // Follow the photographed highlights across the shoulder and lettering.
   // This uniform belongs only to the detail page's copy of the material.
@@ -49,7 +49,7 @@ export function createStoryStage(fragrance: Fragrance, image: THREE.Texture, mob
   const atmosphere = amber ? makeAtmosphere(field, mobile) : null;
   const contact = "contact" in elements && elements.contact instanceof THREE.Vector3 ? elements.contact : new THREE.Vector3();
   const pedestal = createPedestal(field, cracks, [image, image, image], contact);
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, mobile ? 144 : 224, 144), pedestal.material);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, mobile ? 80 : 224, mobile ? 64 : 144), pedestal.material);
   const key = new THREE.DirectionalLight(amber ? "#ffe7be" : mist ? "#ddfff6" : "#d3d5ff", 1.2);
   const rim = new THREE.DirectionalLight(amber ? "#fff6e3" : mist ? "#e6fff6" : "#b397f2", amber ? .72 : mist ? .94 : 1.47);
   const fill = new THREE.HemisphereLight("#fffaf6", "#29182a", .47);

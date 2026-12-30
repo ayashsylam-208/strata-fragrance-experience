@@ -9,7 +9,7 @@ export function createMotion() {
     vapor: 0, stream: 0, shards: 0,
     fog: 0, rocks: 0, drops: 0, silver: 0, bloom: 0,
     draw: null as (() => void) | null,
-    prepare: null as ((index: number) => Promise<void> | undefined) | null,
+    prepare: null as ((index: number) => void) | null,
     ready: null as (() => void) | null,
   };
 }
