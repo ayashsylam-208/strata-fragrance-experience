@@ -470,3 +470,18 @@
   .story:not([data-edition="amber"]) .notes { font-size: min(7.5vw,4.7dvh); }
   .story:not([data-edition="amber"]) .movements .caption { max-width: 90vw; }
 }
+
+@media (max-width: 760px) {
+  .crop picture { display: contents; }
+  .crop img { inset: 0 !important; width: 100% !important; height: 100% !important; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen[data-ready]:not([data-inspect]):is([data-chapter="0"], [data-chapter="4"]) .fallback {
+    visibility: visible;
+    opacity: var(--print,0);
+    pointer-events: none;
+  }
+  .screen[data-ready] .fallback img {
+    mask-image: radial-gradient(ellipse 29% 28% at 50% 64%, black 68%, transparent);
+  }
+}

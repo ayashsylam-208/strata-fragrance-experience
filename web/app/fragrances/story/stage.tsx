@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useRef, useState } from "react";
 import * as THREE from "three";
-import { checkCanvas, colorTexture, upload, useSceneReady, type View } from "../../scene-ready";
+import { checkCanvas, colorTexture, mobileDpr, upload, useSceneReady, type View } from "../../scene-ready";
 import { focal } from "../../motion-lab/motion";
 import type { Fragrance } from "../collection";
 import { createStoryStage } from "./story-stage";
@@ -36,7 +36,8 @@ function Scene({ frame, fragrance, mobile, movements }: Props & { mobile: boolea
       const image = new Image();
       image.fetchPriority = needed(i) ? "high" : "low";
       try {
-        for (const width of mobile ? [960] : [1536, 960]) {
+        const compact = mobile && (innerWidth * devicePixelRatio <= 960 || navigator.hardwareConcurrency <= 4);
+        for (const width of compact ? [960] : [1536, 960]) {
           image.src = `${stage.sources[i]}-${width}.webp`;
           try {
             await upload(stage.plates[i], image, gl, signal);
@@ -98,7 +99,7 @@ export default function Stage(props: Props) {
   const [mobile] = useState(() => matchMedia("(max-width: 760px), (pointer: coarse)").matches);
   return (
     <div className={styles.canvas} aria-hidden="true">
-      <Canvas ref={checkCanvas} frameloop="demand" camera={camera} dpr={[.75, mobile ? 1 : 1.6]}
+      <Canvas ref={checkCanvas} frameloop="demand" camera={camera} dpr={[1, mobile ? mobileDpr() : 1.6]}
         gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
         <Scene {...props} mobile={mobile} />
       </Canvas>

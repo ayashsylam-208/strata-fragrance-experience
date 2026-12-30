@@ -23,6 +23,9 @@ const characters = editions.map(({ character }) =>
 
 function Bottle({ edition, first }: { edition: Fragrance; first: boolean }) {
   const [left, top, right, bottom] = edition.alpha.boundsAtLeast128;
+  const ratio = edition.width / (bottom - top);
+  const sizes = `min(${42 * ratio}dvh, ${88 * ratio}vw)`;
+  const candidates = `${edition.mobile} ${Math.round(1000 * edition.width / edition.height)}w, ${edition.detail} ${edition.width}w`;
   // Place the visible base, including each file's asymmetric transparent padding.
   const placement = {
     height: `${100 * edition.height / (bottom - top)}%`,
@@ -35,7 +38,7 @@ function Bottle({ edition, first }: { edition: Fragrance; first: boolean }) {
         <div className={styles.glass} style={placement}>
           {/* This exact DOM image is also the WebGL texture source. */}
           <picture>
-            {first && <source media="(max-width: 760px)" srcSet={edition.mobile} />}
+            <source media="(max-width: 760px)" sizes={sizes} data-candidates={candidates} srcSet={first ? candidates : undefined} />
             <img data-bottle={edition.webp.url} src={first ? edition.webp.url : undefined}
               fetchPriority={first ? "high" : "auto"} decoding="async"
               width={edition.width} height={edition.height} alt="" draggable={false} />
@@ -100,25 +103,26 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     // One continuous angle drives both direct manipulation and GSAP settling.
     const initial = discovery ? selectedFromHash() : 0;
     const images = scene.querySelectorAll<HTMLImageElement>("[data-bottle]");
-    const compact = matchMedia("(max-width: 760px)");
     function prepare(index: number) {
       const image = images[index];
-      const source = compact.matches ? editions[index].mobile : image.dataset.bottle!;
-      if (!image.src) image.src = source;
-      if (scene.hasAttribute("data-fallback")) {
-        // img.src is the desktop fallback even when <picture> selected the smaller WebP.
-        const glint = image.parentElement!.nextElementSibling as HTMLElement;
-        glint.style.maskImage = `url("${image.currentSrc || source}")`;
+      if (!image.src) {
+        const source = image.parentElement!.querySelector("source")!;
+        source.srcset = source.dataset.candidates!;
+        image.src = image.dataset.bottle!;
       }
       motion.prepare?.(index);
     }
     images.forEach((image, i) => {
+      image.onload = () => {
+        const glint = image.parentElement!.nextElementSibling as HTMLElement;
+        if (image.currentSrc) glint.style.maskImage = `url("${image.currentSrc}")`;
+      };
       image.onerror = () => {
         image.onerror = null;
         image.parentElement?.querySelector("source")?.removeAttribute("srcset");
         image.src = editions[i].png.url;
       };
-      if (image.src && image.complete && !image.naturalWidth) image.src = editions[i].png.url;
+      if (image.src && image.complete && !image.naturalWidth) image.dispatchEvent(new Event("error"));
     });
     images[initial].fetchPriority = "high";
     prepare(initial);
@@ -198,6 +202,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
 
         const distance = offset(index - position);
         const away = Math.abs(distance);
+        orbit.style.setProperty("--print", String(1 - smooth(away / .12)));
         orbit.style.visibility = away < 1 ? "visible" : "hidden";
         orbit.style.transform = `rotate(${distance * turn}deg)`;
         orbit.style.setProperty("--distance", String(distance));
@@ -470,7 +475,7 @@ export default function CollectionExplorer({ discovery = false }: { discovery?: 
     scene.addEventListener("lostpointercapture", release);
     return () => {
       observer.disconnect();
-      images.forEach(image => { image.onerror = null; });
+      images.forEach(image => { image.onload = image.onerror = null; });
       arrows.forEach(button => {
         button.removeEventListener("pointerenter", anticipate);
         button.removeEventListener("focus", anticipate);

@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useState, type RefObject } from "react";
-import { checkCanvas, colorTexture, upload, useSceneReady, type View } from "../scene-ready";
+import { checkCanvas, colorTexture, mobileDpr, upload, useSceneReady, type View } from "../scene-ready";
 import * as THREE from "three";
 import { fragrances } from "../fragrances/collection";
 import { makeAmber } from "./amber";
@@ -19,7 +19,7 @@ function createScene(mobile: boolean) {
   const bottles = fragrances.map(colorTexture);
   const field = makeField(mobile);
   let cracks: THREE.Texture | undefined;
-  const products = bottles.map(bottlePlane);
+  const products = bottles.map((texture, index) => bottlePlane(texture, index, mobile));
   const contact = new THREE.Vector3();
   const pedestal = createPedestal(field, field, bottles, contact);
   const air = makeAtmosphere(field, mobile);
@@ -175,7 +175,7 @@ export default function Studio({ motionRef }: { motionRef: RefObject<Motion> }) 
   const [mobile] = useState(() => matchMedia("(max-width: 760px), (pointer: coarse)").matches);
   return (
     <div className={styles.studio} aria-hidden="true">
-      <Canvas ref={checkCanvas} camera={camera} frameloop="demand" dpr={[.75, mobile ? 1 : 1.5]}
+      <Canvas ref={checkCanvas} camera={camera} frameloop="demand" dpr={[1, mobile ? mobileDpr() : 1.5]}
         gl={{ alpha: true, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance" }}>
         <Stage motionRef={motionRef} mobile={mobile} />
       </Canvas>

@@ -39,7 +39,7 @@ export function makeAtmosphere(field: THREE.Texture, mobile: boolean) {
   shafts.frustumCulled = false;
   group.add(shafts);
 
-  const count = mobile ? 20 : 54;
+  const count = mobile ? 12 : 54;
   const geometry = new THREE.BufferGeometry();
   const seeds = new Float32Array(count * 3);
   for (let i = 0; i < seeds.length; i++) seeds[i] = THREE.MathUtils.seededRandom(117 + 23761 * i);

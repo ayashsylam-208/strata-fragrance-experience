@@ -102,11 +102,13 @@ export default function Story({ fragrance, script, next }: StoryProps) {
       timeline.to("[data-scroll]", { autoAlpha: 0, y: 8, duration: 4 }, signature - 1);
       timeline.fromTo("[data-next]", { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 4 }, 94);
 
+      let fit = 1;
       function paint() {
         frame.progress = track.current;
         screen.style.setProperty("--light", (portrait ? .5 : frame.light) * 100 + "%");
         screen.style.setProperty("--base", frame.base * 100 + "%");
-        screen.style.setProperty("--size", frame.height * 100 + "%");
+        screen.style.setProperty("--print", String(1 - smooth((track.current - 5) / 6) + smooth((track.current - 89) / 6)));
+        screen.style.setProperty("--size", frame.height * fit * 100 + "%");
         screen.style.setProperty("--x", frame.x * 100 + "%");
         const index = chapterAt(track.current);
         const centered = smooth((track.current - chapters[1].start + 1) / 3)
@@ -138,7 +140,11 @@ export default function Story({ fragrance, script, next }: StoryProps) {
       }
       const trigger = ScrollTrigger.create({
         trigger: story, start: "top top", end: () => "+=" + (story.offsetHeight - screen.offsetHeight),
-        onUpdate: sync, onRefresh: sync,
+        onUpdate: sync, onRefresh: trigger => {
+          fit = portrait && screen.clientWidth <= 760 ? Math.min(1, screen.clientWidth / screen.clientHeight / .448) : 1;
+          sync(trigger);
+          paint();
+        },
       });
       sync(trigger);
       paint();
@@ -169,17 +175,20 @@ export default function Story({ fragrance, script, next }: StoryProps) {
         {carton && (
           <div className={styles.package} data-package aria-hidden="true">
             <div className={styles.crop} style={{ aspectRatio: carton.crop[2] / carton.crop[3] }}>
-              <Image src={carton.src} alt="" fetchPriority="low" width={carton.width} height={carton.height} style={{
-                width: carton.width / carton.crop[2] * 100 + "%",
-                left: -carton.crop[0] / carton.crop[2] * 100 + "%",
-                top: -carton.crop[1] / carton.crop[3] * 100 + "%",
-              }} />
+              <picture>
+                <source media="(max-width: 760px)" srcSet={fragrance.carton} />
+                <Image src={carton.src} alt="" fetchPriority="low" width={carton.width} height={carton.height} style={{
+                  width: carton.width / carton.crop[2] * 100 + "%",
+                  left: -carton.crop[0] / carton.crop[2] * 100 + "%",
+                  top: -carton.crop[1] / carton.crop[3] * 100 + "%",
+                }} />
+              </picture>
             </div>
           </div>
         )}
         <div className={styles.fallback} aria-hidden="true">
           <picture>
-            <source media="(max-width: 760px)" srcSet={fragrance.mobile} />
+            <source media="(max-width: 760px)" srcSet={fragrance.detail} />
             <Image unoptimized loading="eager" fetchPriority="high" data-bottle="" src={fragrance.webp.url}
               onError={event => {
                 const image = event.currentTarget;

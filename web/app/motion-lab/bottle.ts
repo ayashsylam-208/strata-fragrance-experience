@@ -4,7 +4,7 @@ import { focal, type Motion } from "./motion";
 
 // The same unlit cutout and orbit as the CSS fallback. Its depth separates the
 // two sides of the pour, and its inverse projection lets the fluid refract it.
-export function bottlePlane(bottle: THREE.Texture, index: number) {
+export function bottlePlane(bottle: THREE.Texture, index: number, mobile: boolean) {
   const { width, height, alpha } = fragrances[index];
   const [left, top, right, bottom] = alpha.boundsAtLeast128;
   const image = new THREE.Matrix3().set(
@@ -35,7 +35,7 @@ export function bottlePlane(bottle: THREE.Texture, index: number) {
       uniform float uLight;
       varying vec2 vUV;
       void main() {
-        gl_FragColor = texture2D(uBottle, vUV);
+        gl_FragColor = texture2D(uBottle, vUV${mobile ? ", -0.35" : ""});
         if (gl_FragColor.a < .045) discard;
         #include <colorspace_fragment>
         gl_FragColor.rgb *= uLight;

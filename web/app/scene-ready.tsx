@@ -95,7 +95,7 @@ export function useSceneReady(setup: (view: View) => () => void,
       const gap = now - sample.last;
       sample.last = now;
       if (gap > 1000) sample.slow = 0;
-      else sample.slow = Math.max(0, sample.slow + (gap > 95 ? 1 : -1));
+      else sample.slow = Math.max(0, sample.slow + (gap > 78 ? 1 : -1));
       if (sample.slow >= 10) {
         sample.slow = 0;
         if (sample.reduced) {
@@ -103,7 +103,7 @@ export function useSceneReady(setup: (view: View) => () => void,
           root.dispatchEvent(new Event("scene-failed"));
         } else {
           sample.reduced = true;
-          setDpr(Math.max(.65, viewport.dpr * .7));
+          setDpr(Math.max(1, viewport.dpr * .74));
         }
       }
     } catch {
@@ -111,6 +111,12 @@ export function useSceneReady(setup: (view: View) => () => void,
       root.dispatchEvent(new Event("scene-failed"));
     }
   }, 1);
+}
+
+// Cap total shading cost on large screens independently of the CSS image layer.
+export function mobileDpr() {
+  const budget = navigator.hardwareConcurrency <= 4 ? 650_000 : 1_050_000;
+  return Math.min(1.8, Math.max(1, Math.sqrt(budget / (innerWidth * innerHeight))));
 }
 
 // Probe the actual canvas before R3F configures its asynchronous renderer.

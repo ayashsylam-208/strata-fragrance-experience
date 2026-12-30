@@ -27,7 +27,7 @@ export function createStoryStage(fragrance: Fragrance, image: THREE.Texture, mob
   motion.obsidian = amber ? -1 : mist ? 1 : 0;
   motion.turn = Math.PI / 2;
   const field = makeField(mobile);
-  const bottle = bottlePlane(image, index);
+  const bottle = bottlePlane(image, index, mobile);
   // Follow the photographed highlights across the shoulder and lettering.
   // This uniform belongs only to the detail page's copy of the material.
   const glint = { value: new THREE.Vector2() };

@@ -10,7 +10,7 @@ export function lightweight() {
   const touch = matchMedia("(pointer: coarse)").matches;
   return typeof WebGL2RenderingContext === "undefined" || device.connection?.saveData
     || /^(slow-)?2g$/.test(device.connection?.effectiveType ?? "")
-    || (touch && (!device.deviceMemory || device.deviceMemory <= 4 || device.hardwareConcurrency <= 4));
+    || (touch && ((device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 8) <= 2));
 }
 
 // Keep the browser-rendered scene and all controls outside the optional 3D tree.

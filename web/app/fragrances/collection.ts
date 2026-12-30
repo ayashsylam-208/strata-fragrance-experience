@@ -70,7 +70,9 @@ export const fragrances = worlds.map(world => {
     ...asset,
     ...shared,
     ...world,
-    mobile: "/assets/"+world.slug+"-mobile.webp",
+    mobile: "/assets/" + world.slug + "-mobile.webp",
+    detail: "/assets/" + world.slug + "-detail.webp",
+    carton: "/assets/" + world.slug + "-carton.webp",
     href: `/fragrances/${world.slug}` as const,
     collectionHref: `/#${world.slug}` as const,
   };

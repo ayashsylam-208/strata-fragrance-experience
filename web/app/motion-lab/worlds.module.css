@@ -657,3 +657,15 @@
   .scene[data-home] { --controls-inset: 6px; }
   .hint { top: 11%; bottom: auto; translate: -50% -50%; }
 }
+
+/* The central print is above the 3D pass at rest. Keep the silhouette,
+   fluid, droplets and reflections in the depth-tested scene. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .scene[data-studio] .camera { opacity: 1; }
+  .scene[data-studio] :is(.sphere, .glint) { visibility: hidden; }
+  .scene[data-studio] .orbit::before, .scene[data-studio] .bottle::after { display: none; }
+  .scene[data-studio] .glass {
+    opacity: var(--print, 0);
+    mask-image: radial-gradient(ellipse 29% 28% at 50% 64%, black 68%, transparent);
+  }
+}
